@@ -5,6 +5,12 @@ bin/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+# Sensitive Configuration & Passwords
+src/test/resources/application-test.properties
+src/main/resources/application-local.properties
+src/main/resources/application-dev.properties
+src/main/resources/application-secret.properties
+
 ### STS ###
 .apt_generated
 .classpath
