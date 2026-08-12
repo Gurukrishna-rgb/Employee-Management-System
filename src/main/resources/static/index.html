@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Production-Grade Employee Management System built with Spring Boot and Vanilla JavaScript">
+    <title>Employee Management System</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Top Navigation Header -->
+    <header class="header">
+        <div class="header-container">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-users-gear"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>WorkPulse</h1>
+                    <span class="brand-tag">Employee Management System</span>
+                </div>
+            </div>
+            <nav class="nav-links">
+                <button class="nav-btn active" id="navDashboardBtn" onclick="switchTab('dashboard')">
+                    <i class="fa-solid fa-chart-pie"></i> Dashboard
+                </button>
+                <button class="nav-btn" id="navEmployeesBtn" onclick="switchTab('employees')">
+                    <i class="fa-solid fa-address-book"></i> Employees
+                </button>
+                <button class="btn btn-primary" onclick="openAddModal()">
+                    <i class="fa-solid fa-user-plus"></i> Add Employee
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        <!-- Toast Notification Container -->
+        <div id="toastContainer" class="toast-container"></div>
+
+        <!-- KPI Metrics Grid -->
+        <section class="stats-section">
+            <div class="stat-card stat-total">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-title">Total Employees</span>
+                    <h2 class="stat-value" id="statTotal">0</h2>
+                </div>
+                <div class="stat-badge">Overall workforce</div>
+            </div>
+
+            <div class="stat-card stat-active">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-user-check"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-title">Active</span>
+                    <h2 class="stat-value" id="statActive">0</h2>
+                </div>
+                <div class="stat-badge badge-active">Currently working</div>
+            </div>
+
+            <div class="stat-card stat-inactive">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-user-slash"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-title">Inactive</span>
+                    <h2 class="stat-value" id="statInactive">0</h2>
+                </div>
+                <div class="stat-badge badge-inactive">Offboarded</div>
+            </div>
+
+            <div class="stat-card stat-leave">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-plane-departure"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-title">On Leave</span>
+                    <h2 class="stat-value" id="statOnLeave">0</h2>
+                </div>
+                <div class="stat-badge badge-leave">Temporary leave</div>
+            </div>
+        </section>
+
+        <!-- Controls Toolbar (Search, Filter, Sort) -->
+        <section class="toolbar-section">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="searchInput" placeholder="Search by name, email, department, or designation..." onkeyup="handleSearchKeyup(event)">
+                <button class="search-clear-btn" id="searchClearBtn" onclick="clearSearch()" style="display: none;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="filters-group">
+                <div class="filter-item">
+                    <label for="departmentFilter"><i class="fa-solid fa-building"></i> Department:</label>
+                    <select id="departmentFilter" onchange="applyFilters()">
+                        <option value="ALL">All Departments</option>
+                        <option value="IT">IT</option>
+                        <option value="HR">HR</option>
+                        <option value="Finance">Finance</option>
+                        <option value="Marketing">Marketing</option>
+                        <option value="Sales">Sales</option>
+                        <option value="Operations">Operations</option>
+                        <option value="Administration">Administration</option>
+                    </select>
+                </div>
+
+                <div class="filter-item">
+                    <label for="statusFilter"><i class="fa-solid fa-filter"></i> Status:</label>
+                    <select id="statusFilter" onchange="applyFilters()">
+                        <option value="ALL">All Statuses</option>
+                        <option value="ACTIVE">Active</option>
+                        <option value="INACTIVE">Inactive</option>
+                        <option value="ON_LEAVE">On Leave</option>
+                    </select>
+                </div>
+
+                <div class="filter-item">
+                    <label for="sortBySelect"><i class="fa-solid fa-arrow-down-a-z"></i> Sort By:</label>
+                    <select id="sortBySelect" onchange="applySort()">
+                        <option value="id-asc">ID (Low to High)</option>
+                        <option value="id-desc">ID (High to Low)</option>
+                        <option value="name-asc">Name (A-Z)</option>
+                        <option value="name-desc">Name (Z-A)</option>
+                        <option value="salary-desc">Salary (High to Low)</option>
+                        <option value="joining-desc">Joining Date (Newest)</option>
+                    </select>
+                </div>
+
+                <button class="btn btn-secondary" onclick="resetAllFilters()" title="Reset all filters">
+                    <i class="fa-solid fa-rotate-left"></i> Reset
+                </button>
+            </div>
+        </section>
+
+        <!-- Employee Table Container -->
+        <section class="table-section">
+            <div class="table-header">
+                <div class="table-title">
+                    <h3><i class="fa-solid fa-list"></i> Employee Directory</h3>
+                    <span class="count-badge" id="recordCount">Showing 0 records</span>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="employee-table">
+                    <thead>
+                        <tr>
+                            <th onclick="sortTableByColumn('id')">ID <i class="fa-solid fa-sort"></i></th>
+                            <th onclick="sortTableByColumn('name')">Employee <i class="fa-solid fa-sort"></i></th>
+                            <th>Contact Info</th>
+                            <th onclick="sortTableByColumn('department')">Department <i class="fa-solid fa-sort"></i></th>
+                            <th>Designation</th>
+                            <th onclick="sortTableByColumn('salary')">Salary <i class="fa-solid fa-sort"></i></th>
+                            <th onclick="sortTableByColumn('dateOfJoining')">Joining Date <i class="fa-solid fa-sort"></i></th>
+                            <th>Status</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="employeeTableBody">
+                        <!-- Loaded dynamically via JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty / Loading State -->
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <i class="fa-solid fa-folder-open empty-icon"></i>
+                <h4>No Employees Found</h4>
+                <p>Try adjusting your search query or filter options.</p>
+                <button class="btn btn-primary" onclick="resetAllFilters()">Reset Filters</button>
+            </div>
+
+            <div id="loadingState" class="loading-state" style="display: none;">
+                <div class="spinner"></div>
+                <p>Loading employee data...</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal 1: Add/Edit Employee Form -->
+    <div id="employeeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle"><i class="fa-solid fa-user-plus"></i> Add New Employee</h3>
+                <button class="close-btn" onclick="closeModal('employeeModal')">&times;</button>
+            </div>
+            <form id="employeeForm" onsubmit="handleFormSubmit(event)" novalidate>
+                <input type="hidden" id="employeeId">
+                <div class="modal-body grid-form">
+                    <div class="form-group">
+                        <label for="firstName">First Name <span class="required">*</span></label>
+                        <input type="text" id="firstName" placeholder="e.g. John" required>
+                        <span class="error-msg" id="err-firstName"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="lastName">Last Name <span class="required">*</span></label>
+                        <input type="text" id="lastName" placeholder="e.g. Doe" required>
+                        <span class="error-msg" id="err-lastName"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email Address <span class="required">*</span></label>
+                        <input type="email" id="email" placeholder="john.doe@company.com" required>
+                        <span class="error-msg" id="err-email"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phone">Phone Number <span class="required">*</span></label>
+                        <input type="tel" id="phone" placeholder="+1 (555) 123-4567" required>
+                        <span class="error-msg" id="err-phone"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="department">Department <span class="required">*</span></label>
+                        <select id="department" required>
+                            <option value="">-- Select Department --</option>
+                            <option value="IT">IT</option>
+                            <option value="HR">HR</option>
+                            <option value="Finance">Finance</option>
+                            <option value="Marketing">Marketing</option>
+                            <option value="Sales">Sales</option>
+                            <option value="Operations">Operations</option>
+                            <option value="Administration">Administration</option>
+                        </select>
+                        <span class="error-msg" id="err-department"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="designation">Designation <span class="required">*</span></label>
+                        <input type="text" id="designation" placeholder="e.g. Senior Software Engineer" required>
+                        <span class="error-msg" id="err-designation"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="salary">Annual Salary ($) <span class="required">*</span></label>
+                        <input type="number" id="salary" step="0.01" min="0" placeholder="e.g. 85000.00" required>
+                        <span class="error-msg" id="err-salary"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="dateOfJoining">Date of Joining <span class="required">*</span></label>
+                        <input type="date" id="dateOfJoining" required>
+                        <span class="error-msg" id="err-dateOfJoining"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="gender">Gender <span class="required">*</span></label>
+                        <select id="gender" required>
+                            <option value="">-- Select Gender --</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <span class="error-msg" id="err-gender"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="status">Employment Status <span class="required">*</span></label>
+                        <select id="status" required>
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="INACTIVE">INACTIVE</option>
+                            <option value="ON_LEAVE">ON_LEAVE</option>
+                        </select>
+                        <span class="error-msg" id="err-status"></span>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="address">Street Address</label>
+                        <input type="text" id="address" placeholder="123 Tech Boulevard, Suite 400">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="city">City</label>
+                        <input type="text" id="city" placeholder="San Francisco">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="state">State / Province</label>
+                        <input type="text" id="state" placeholder="California">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="country">Country</label>
+                        <input type="text" id="country" placeholder="United States">
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('employeeModal')">Cancel</button>
+                    <button type="button" class="btn btn-outline" onclick="resetForm()">Reset</button>
+                    <button type="submit" class="btn btn-primary" id="saveEmployeeBtn">
+                        <i class="fa-solid fa-floppy-disk"></i> Save Employee
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: View Employee Details Modal -->
+    <div id="viewModal" class="modal">
+        <div class="modal-content modal-md">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-address-card"></i> Employee Profile</h3>
+                <button class="close-btn" onclick="closeModal('viewModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="viewModalContent">
+                <!-- Dynamically populated -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('viewModal')">Close</button>
+                <button type="button" class="btn btn-primary" id="viewEditBtn">
+                    <i class="fa-solid fa-pen-to-square"></i> Edit Profile
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 3: Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal">
+        <div class="modal-content modal-sm">
+            <div class="modal-header danger-header">
+                <h3><i class="fa-solid fa-triangle-exclamation"></i> Confirm Deletion</h3>
+                <button class="close-btn" onclick="closeModal('deleteModal')">&times;</button>
+            </div>
+            <div class="modal-body text-center p-4">
+                <i class="fa-solid fa-trash-can danger-icon"></i>
+                <p class="mt-3">Are you sure you want to delete <strong id="deleteEmpName">this employee</strong>?</p>
+                <p class="sub-text">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('deleteModal')">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                    <i class="fa-solid fa-trash"></i> Delete Employee
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-container">
+            <p>&copy; 2026 WorkPulse Employee Management System | Built with Spring Boot 3 & Vanilla JavaScript</p>
+        </div>
+    </footer>
+
+    <!-- App JavaScript -->
+    <script src="js/app.js"></script>
+</body>
+</html>
